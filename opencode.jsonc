@@ -1,0 +1,59 @@
+// ~/.config/opencode/opencode.jsonc
+// Tiered model-routing config. Adjust provider baseURL + model IDs to match
+// your work proxy — run `opencode models` to see what IDs it actually exposes.
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // ---------------------------------------------------------------------
+  // PROVIDER — your work AI proxy (Vertex + OpenAI behind one endpoint).
+  // If your proxy is OpenAI-compatible (LiteLLM etc.) one provider covers
+  // everything. If Vertex models come through a different route, split this
+  // into two provider blocks with the same pattern.
+  // ---------------------------------------------------------------------
+  "provider": {
+    "proxy": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Work AI Proxy",
+      "options": {
+        "baseURL": "https://YOUR-PROXY-HOST/v1",
+        "apiKey": "{env:WORK_PROXY_API_KEY}"
+      },
+      "models": {
+        // ---- Tier 1: frontier (architecture, hard debugging, second opinions) ----
+        "gpt-5.5": {
+          "name": "GPT 5.5",
+          "variants": {
+            "low":   { "reasoningEffort": "low",   "textVerbosity": "low" },
+            "high":  { "reasoningEffort": "high",  "textVerbosity": "low" },
+            "xhigh": { "reasoningEffort": "xhigh", "textVerbosity": "low" }
+          }
+        },
+        // ---- Tier 2: workhorse (implementation) ----
+        "claude-sonnet-4-6": {
+          "name": "Claude Sonnet 4.6",
+          "variants": {
+            "think": { "thinking": { "type": "enabled", "budgetTokens": 12000 } }
+          }
+        },
+        // ---- Tier 3: cheap & fast (dispatch, MCP, review, search) ----
+        "claude-haiku-4-5": { "name": "Claude Haiku 4.5" }
+      }
+    }
+  },
+
+  // Default model = the cheap dispatcher. Expensive models are only ever
+  // reached via agents that explicitly request them.
+  "model": "proxy/claude-haiku-4-5",
+
+  // Used internally for titles/summaries/compaction — keep it cheap.
+  "small_model": "proxy/claude-haiku-4-5",
+
+  // Agents are defined as markdown files in ~/.config/opencode/agents/
+  // (see the agents/ folder next to this file). Files named after built-ins
+  // (build, plan, explore) OVERRIDE those built-ins rather than duplicating them.
+  // Disable the remaining built-in subagents we don't want in the roster:
+  "agent": {
+    "general": { "disable": true },
+    "scout": { "disable": true }
+  }
+}
